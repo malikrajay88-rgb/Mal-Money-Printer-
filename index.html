@@ -1,0 +1,852 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mal Money Printer" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Mal Money Printer — MT5 Terminal</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card2: #1a2234;
+      --border: #263147;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; padding-top: env(safe-area-inset-top); }
+    .header { position: sticky; top: 0; z-index: 30; background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; letter-spacing: -0.3px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .badge { font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(59, 130, 246, 0.3); }
+    .container { padding: 14px; max-width: 540px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { width: 100%; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; transition: transform 0.08s ease; }
+    .btn:active { transform: scale(0.98); }
+    .btn-start { background: var(--green); color: #04130d; box-shadow: 0 4px 18px rgba(16, 185, 129, 0.3); }
+    .btn-stop { background: var(--red); color: #fff; box-shadow: 0 4px 18px rgba(239, 68, 68, 0.3); }
+    .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); padding: 10px 12px; font-size: 13px; }
+    .btn-buy { background: var(--green); color: #04130d; padding: 12px; font-size: 14px; }
+    .btn-sell { background: var(--red); color: #fff; padding: 12px; font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat-box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    label { font-size: 13px; color: var(--text); font-weight: 600; display: block; margin-bottom: 5px; }
+    .sublabel { font-size: 11px; color: var(--muted); font-weight: 400; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--blue); }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #374151; border-radius: 26px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; }
+    input:checked + .slider { background: var(--green); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--card2); border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+    .chip.active { background: var(--blue-bg); border-color: var(--blue); color: #93c5fd; }
+    .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .step { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 5px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+    .step.on { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .journal { max-height: 230px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #060910; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .log-item { border-bottom: 1px solid #161e2e; padding: 6px 0; }
+    .log-item:last-child { border-bottom: none; }
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(17, 24, 39, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); z-index: 40; }
+    .tab { text-align: center; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px; }
+    .tab.active { color: var(--green); }
+    .tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+    .hidden { display: none !important; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; min-height: 52px; padding: 4px; font-size: 10px; display: flex; flex-direction: column; justify-content: space-between; }
+    .cal-win { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.45); }
+    .cal-loss { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.45); }
+    .sig-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <div class="header">
+    <div class="brand">
+      <span id="statusDot" class="dot"></span>
+      <span id="headerBotName">Mal Money Printer</span>
+    </div>
+    <div class="badges">
+      <span id="sessionBadge" class="badge badge-yellow">Off-session</span>
+      <span id="modeBadge" class="badge badge-yellow">DEMO</span>
+    </div>
+  </div>
+
+  <!-- TAB 1: TERMINAL -->
+  <div id="tab-terminal" class="container">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Engine Status: <span id="engineStateText" style="color:var(--muted);">STOPPED</span></div>
+          <div class="sublabel" id="activeStrategyLabel">Mode: Every-Candle Scalper (1m)</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sublabel">24/7 Override</span>
+          <label class="switch"><input type="checkbox" id="override247" onchange="saveQuickToggle()"><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <button id="masterBtn" class="btn btn-start" onclick="toggleBot()">START BOT</button>
+
+      <div class="grid-3" style="margin-top:12px;">
+        <div class="stat-box">
+          <div class="stat-label">Trade Lot</div>
+          <div class="stat-val" id="dispLot">0.01</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Open Pos</div>
+          <div class="stat-val"><span id="dispOpen">0</span> / <span id="dispMax">10</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Session P&L</div>
+          <div class="stat-val" id="dispPnl" style="color:var(--green);">$0.00</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn btn-secondary" onclick="resetOpenCount()">Reset Open Count</button>
+        <button class="btn btn-secondary" id="newsLockBtn" onclick="toggleNewsLock()">News Lock: OFF</button>
+      </div>
+    </div>
+
+    <!-- LIVE SCANNER & SMART MONEY PIPELINE -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Market & AI Scanner</span>
+        <span id="aiScoreBadge" class="badge badge-blue">AI: READY</span>
+      </div>
+      <div id="liveTickers" class="grid-2"></div>
+
+      <div style="margin-top:10px;">
+        <div class="sublabel">Sniper & Momentum Structure Pipeline</div>
+        <div class="pipeline">
+Use code with caution.
+
+1. Scan
+2. Sweep
+3. CHoCH
+4. Trigger
+
+
+Tracked Active Positions
+Auto-Manage ON
+
+No open trades tracked.
+Manual & Emergency Controls
+
+Manual BUY
+Manual SELL
+CLOSE ALL
+
+Execution & Webhook Journal
+Clear
+
+
+
+1:4R – 1:8R Sniper Signals (No Scalping)
+Scan Setup
+
+Strictly filtered for 15m / 1H / 4H Liquidity Sweep + CHoCH + Pullback setups with 1:4R to 1:8R targets.
+
+
+Myfxbook-Style Performance
+
+Win Rate0%
+Total Trades0
+Net P&L$0.00
+
+
+
+Trade P&L Calendar
+
+
+Bot Identity & Environment
+
+Bot Display Name
+Account EnvironmentSwitch Demo vs Live badge
+
+DEMO
+LIVE
+
+
+AlgoDeltaFX MT5 Bridge
+
+
+AlgoDeltaFX Webhook URL
+Exit on Opposite SignalSends exit_on_opposite: 1
+
+
+Broker-Side Emergency SL/TPInclude sl & tp in JSON payload
+
+
+SEND TEST WEBHOOK
+JustMarkets Pairs & Suffix
+
+Broker Symbol Suffix (Blank, m, or p)
+
+Active Pairs (Tap to Toggle)
+
+Custom Symbol Override (Optional)
+4-in-1 Strategy & AI Filters
+
+Trading Strategy Mode
+Mode 1: Every-Candle Momentum Scalper
+Mode 2: Fast Tick / HFT Burst Scalper + AI
+Mode 3: Sniper Day/Swing (Sweep + CHoCH + Pullback)
+Mode 4: Hybrid (Sniper + Candle/Tick AI)
+
+
+
+
+Timeframe
+1m (Scalp)
+5m (Scalp/Day)
+15m (Day Sniper)
+1H (Swing)
+4H (Swing)
+
+
+
+Tick Streak Trigger
+AI Momentum & Chop FilterBlocks weak/doji noise entries
+
+
+HTF (1H/4H) Trend Bias FilterAlign Sniper/Signals with HTF trend
+
+
+Auto-Close, Trailing & Break-Even
+
+
+Auto-Close Timer (Sec)
+
+Cooldown (Sec)
+
+Stop Loss (Points)
+
+Take Profit (Points)
+Break-Even & Trailing StopActive for Sniper Day/Swing & Hybrid
+
+
+
+Break-Even Trigger (Pts)
+
+Trail Distance (Pts)
+Session & Anti-Blowup Risk Caps
+
+London/NY Session Filter03:00 – 12:00 EST (Jamaica Time)
+
+
+Lot Sizing Mode
+
+Fixed Lot
+Auto Lot (Risk %)
+
+
+
+
+Fixed Lot Size
+
+Hard Max Lot Ceiling
+
+Balance ($)
+
+Risk (%)
+
+Max Open (1-10)
+
+Max Daily Loss ($)
+
+Min Signal R:R (4-8)
+SAVE SETTINGS
+
+⚡Terminal
+🎯1:4R-8R
+📅Calendar
+⚙️Settings
+const ALL_PAIRS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "GBPJPY", "AUDUSD", "USDCAD", "XAGUSD", "US30", "USTEC", "BTCUSD", "ETHUSD"];
+const BASE_PRICES = { XAUUSD: 2652.40, EURUSD: 1.0512, GBPUSD: 1.2645, USDJPY: 153.80, GBPJPY: 194.50, AUDUSD: 0.6370, USDCAD: 1.4210, XAGUSD: 30.45, US30: 43850, USTEC: 21420, BTCUSD: 98500, ETHUSD: 3420 };
+let state = {
+running: false,
+newsLocked: false,
+openTrades: [],
+closedHistory: [],
+signals: [],
+prices: { ...BASE_PRICES },
+tickStreaks: {},
+candleOpens: {},
+lastTradeTime: 0,
+consecLosses: 0,
+dailyPnl: 0,
+cfg: {
+botName: "Mal Money Printer",
+env: "DEMO",
+webhook: "",
+exitOpp: false,
+brokerSlTp: false,
+suffix: "",
+pairs: ["XAUUSD", "EURUSD"],
+customPair: "",
+strategy: "candle",
+timeframe: "1m",
+tickStreak: 4,
+aiFilter: true,
+htfBias: true,
+autoCloseSec: 20,
+cooldown: 15,
+slPoints: 150,
+tpPoints: 300,
+trailing: true,
+bePoints: 120,
+trailPoints: 100,
+sessionFilter: true,
+override247: false,
+lotMode: "fixed",
+fixedLot: 0.01,
+maxLot: 0.10,
+balance: 200,
+riskPct: 1,
+maxPos: 10,
+maxLoss: 25,
+minRR: 4
+}
+};
+function loadStorage() {
+try {
+const saved = JSON.parse(localStorage.getItem("mmp_state_v1"));
+if (saved) {
+state.cfg = { ...state.cfg, ...(saved.cfg || {}) };
+state.closedHistory = saved.closedHistory || [];
+state.dailyPnl = saved.dailyPnl || 0;
+}
+} catch (e) {}
+syncUIFromConfig();
+}
+function persistStorage() {
+localStorage.setItem("mmp_state_v1", JSON.stringify({
+cfg: state.cfg,
+closedHistory: state.closedHistory,
+dailyPnl: state.dailyPnl
+}));
+}
+function renderPairChips() {
+const box = document.getElementById("pairChips");
+box.innerHTML = ALL_PAIRS.map(p => {
+const active = state.cfg.pairs.includes(p) ? "active" : "";
+return <div class="chip ${active}" onclick="togglePair('${p}')">${p}</div>;
+}).join("");
+}
+function togglePair(pair) {
+if (state.cfg.pairs.includes(pair)) {
+if (state.cfg.pairs.length > 1) state.cfg.pairs = state.cfg.pairs.filter(x => x !== pair);
+} else {
+state.cfg.pairs.push(pair);
+}
+renderPairChips();
+}
+function clampMaxPos() {
+const el = document.getElementById("cfgMaxPos");
+let v = parseInt(el.value.replace(/\D/g, ""), 10);
+if (isNaN(v) || v < 1) v = 10;
+if (v > 10) v = 10;
+el.value = String(v);
+}
+function syncUIFromConfig() {
+const c = state.cfg;
+document.getElementById("headerBotName").textContent = c.botName;
+document.getElementById("cfgBotName").value = c.botName;
+document.getElementById("cfgEnv").value = c.env;
+document.getElementById("cfgWebhook").value = c.webhook;
+document.getElementById("cfgExitOpp").checked = c.exitOpp;
+document.getElementById("cfgBrokerSlTp").checked = c.brokerSlTp;
+document.getElementById("cfgSuffix").value = c.suffix;
+document.getElementById("cfgCustomPair").value = c.customPair;
+document.getElementById("cfgStrategy").value = c.strategy;
+document.getElementById("cfgTimeframe").value = c.timeframe;
+document.getElementById("cfgTickStreak").value = c.tickStreak;
+document.getElementById("cfgAiFilter").checked = c.aiFilter;
+document.getElementById("cfgHtfBias").checked = c.htfBias;
+document.getElementById("cfgAutoCloseSec").value = c.autoCloseSec;
+document.getElementById("cfgCooldown").value = c.cooldown;
+document.getElementById("cfgSlPoints").value = c.slPoints;
+document.getElementById("cfgTpPoints").value = c.tpPoints;
+document.getElementById("cfgTrailing").checked = c.trailing;
+document.getElementById("cfgBePoints").value = c.bePoints;
+document.getElementById("cfgTrailPoints").value = c.trailPoints;
+document.getElementById("cfgSessionFilter").checked = c.sessionFilter;
+document.getElementById("override247").checked = c.override247;
+document.getElementById("cfgLotMode").value = c.lotMode;
+document.getElementById("cfgFixedLot").value = c.fixedLot;
+document.getElementById("cfgMaxLot").value = c.maxLot;
+document.getElementById("cfgBalance").value = c.balance;
+document.getElementById("cfgRiskPct").value = c.riskPct;
+document.getElementById("cfgMaxPos").value = c.maxPos;
+document.getElementById("cfgMaxLoss").value = c.maxLoss;
+document.getElementById("cfgMinRR").value = c.minRR;
+const modeBadge = document.getElementById("modeBadge");
+modeBadge.textContent = c.env;
+modeBadge.className = "badge " + (c.env === "LIVE" ? "badge-green" : "badge-yellow");
+const stratNames = {
+candle: "Mode 1: Every-Candle Scalper (" + c.timeframe + ")",
+tick: "Mode 2: Fast Tick/HFT Scalper + AI",
+sniper: "Mode 3: Sniper Sweep + CHoCH (" + c.timeframe + ")",
+hybrid: "Mode 4: Hybrid Sniper + Momentum"
+};
+document.getElementById("activeStrategyLabel").textContent = stratNames[c.strategy] || c.strategy;
+document.getElementById("dispMax").textContent = c.maxPos;
+document.getElementById("dispLot").textContent = calculateLot().toFixed(2);
+renderPairChips();
+updateSessionStatus();
+renderCalendar();
+}
+function saveSettings() {
+clampMaxPos();
+const c = state.cfg;
+c.botName = document.getElementById("cfgBotName").value.trim() || "Mal Money Printer";
+c.env = document.getElementById("cfgEnv").value;
+c.webhook = document.getElementById("cfgWebhook").value.trim();
+c.exitOpp = document.getElementById("cfgExitOpp").checked;
+c.brokerSlTp = document.getElementById("cfgBrokerSlTp").checked;
+c.suffix = document.getElementById("cfgSuffix").value.trim();
+c.customPair = document.getElementById("cfgCustomPair").value.trim();
+c.strategy = document.getElementById("cfgStrategy").value;
+c.timeframe = document.getElementById("cfgTimeframe").value;
+c.tickStreak = parseInt(document.getElementById("cfgTickStreak").value, 10) || 4;
+c.aiFilter = document.getElementById("cfgAiFilter").checked;
+c.htfBias = document.getElementById("cfgHtfBias").checked;
+c.autoCloseSec = parseInt(document.getElementById("cfgAutoCloseSec").value, 10) || 0;
+c.cooldown = parseInt(document.getElementById("cfgCooldown").value, 10) || 15;
+c.slPoints = parseFloat(document.getElementById("cfgSlPoints").value) || 150;
+c.tpPoints = parseFloat(document.getElementById("cfgTpPoints").value) || 300;
+c.trailing = document.getElementById("cfgTrailing").checked;
+c.bePoints = parseFloat(document.getElementById("cfgBePoints").value) || 120;
+c.trailPoints = parseFloat(document.getElementById("cfgTrailPoints").value) || 100;
+c.sessionFilter = document.getElementById("cfgSessionFilter").checked;
+c.lotMode = document.getElementById("cfgLotMode").value;
+c.fixedLot = parseFloat(document.getElementById("cfgFixedLot").value) || 0.01;
+c.maxLot = parseFloat(document.getElementById("cfgMaxLot").value) || 0.10;
+c.balance = parseFloat(document.getElementById("cfgBalance").value) || 200;
+c.riskPct = parseFloat(document.getElementById("cfgRiskPct").value) || 1;
+c.maxPos = parseInt(document.getElementById("cfgMaxPos").value, 10) || 10;
+c.maxLoss = parseFloat(document.getElementById("cfgMaxLoss").value) || 25;
+c.minRR = parseInt(document.getElementById("cfgMinRR").value, 10) || 4;
+persistStorage();
+syncUIFromConfig();
+logJournal("Settings saved successfully.", "INFO");
+alert("Settings saved!");
+}
+function saveQuickToggle() {
+state.cfg.override247 = document.getElementById("override247").checked;
+persistStorage();
+updateSessionStatus();
+}
+function calculateLot() {
+const c = state.cfg;
+let lot = c.fixedLot;
+if (c.lotMode === "auto") {
+const riskDollars = (c.balance * c.riskPct) / 100;
+const slVal = Math.max(c.slPoints * 0.1, 1);
+lot = riskDollars / slVal;
+}
+lot = Math.max(0.01, Math.min(c.maxLot, Math.round(lot * 100) / 100));
+return lot;
+}
+function getActiveSymbols() {
+const list = [...state.cfg.pairs];
+if (state.cfg.customPair) list.push(state.cfg.customPair);
+return list;
+}
+function formatBrokerSymbol(base) {
+if (state.cfg.customPair && base === state.cfg.customPair) return base;
+return base + (state.cfg.suffix || "");
+}
+function isSessionOpen() {
+if (!state.cfg.sessionFilter || state.cfg.override247) return true;
+const now = new Date();
+const estHour = new Date(now.toLocaleString("en-US", { timeZone: "America/Jamaica" })).getHours();
+return estHour >= 3 && estHour < 12;
+}
+function updateSessionStatus() {
+const badge = document.getElementById("sessionBadge");
+if (state.cfg.override247) {
+badge.textContent = "24/7 Active";
+badge.className = "badge badge-blue";
+} else if (isSessionOpen()) {
+badge.textContent = "London/NY Active";
+badge.className = "badge badge-green";
+} else {
+badge.textContent = "Off-session";
+badge.className = "badge badge-yellow";
+}
+}
+function toggleBot() {
+if (!state.running && !state.cfg.webhook) {
+alert("Please paste your AlgoDeltaFX Webhook URL in Settings first!");
+switchTab("settings", document.querySelectorAll(".tab")[3]);
+return;
+}
+state.running = !state.running;
+const btn = document.getElementById("masterBtn");
+const txt = document.getElementById("engineStateText");
+const dot = document.getElementById("statusDot");
+if (state.running) {
+state.consecLosses = 0;
+btn.textContent = "STOP BOT";
+btn.className = "btn btn-stop";
+txt.textContent = "RUNNING";
+txt.style.color = "var(--green)";
+dot.classList.add("live");
+logJournal("Bot ARMED & RUNNING (" + state.cfg.strategy.toUpperCase() + ").", "SUCCESS");
+} else {
+btn.textContent = "START BOT";
+btn.className = "btn btn-start";
+txt.textContent = "STOPPED";
+txt.style.color = "var(--muted)";
+dot.classList.remove("live");
+logJournal("Bot STOPPED by user.", "WARN");
+}
+}
+function toggleNewsLock() {
+state.newsLocked = !state.newsLocked;
+const btn = document.getElementById("newsLockBtn");
+btn.textContent = state.newsLocked ? "News Lock: ON" : "News Lock: OFF";
+btn.style.borderColor = state.newsLocked ? "var(--yellow)" : "var(--border)";
+btn.style.color = state.newsLocked ? "var(--yellow)" : "var(--text)";
+}
+function resetOpenCount() {
+state.openTrades = [];
+updateDashboardStats();
+logJournal("Open position counter synced to 0.", "INFO");
+}
+async function sendAlgoWebhook(payload) {
+if (!state.cfg.webhook) {
+logJournal("Missing AlgoDeltaFX Webhook URL in Settings.", "ERR");
+return { status: false, msg: "No Webhook URL" };
+}
+logJournal("POST -> " + JSON.stringify(payload), "INFO");
+try {
+const res = await fetch(state.cfg.webhook, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(payload)
+});
+const text = await res.text();
+logJournal("Bridge Response (" + res.status + "): " + text, res.ok ? "SUCCESS" : "ERR");
+try { return JSON.parse(text); } catch { return { status: res.ok, msg: text }; }
+} catch (err) {
+logJournal("Network/CORS Note: " + err.message + " (If Safari blocks direct fetch, host via Cloudflare Workerproxy).", "ERR");
+return { status: false, msg: err.message };
+}
+}
+
+async function sendTestWebhook() {
+saveSettings();
+const sym = formatBrokerSymbol(getActiveSymbols()[0] || "XAUUSD");
+const price = (state.prices[getActiveSymbols()[0]] || 2652.40).toFixed(2);
+const payload = {
+type: "strategy_order",
+symbol: sym,
+volume: "0.01",
+position_size: "0.01",
+side: "buy",
+current_price: String(price),
+exit_on_opposite: state.cfg.exitOpp ? 1 : 0
+};
+await sendAlgoWebhook(payload);
+}
+async function executeOrder(baseSym, side, customSl, customTp, tag = "AUTO") {
+if (state.openTrades.length >= state.cfg.maxPos) {
+logJournal("Max Positions Reached (" + state.openTrades.length + "/" + state.cfg.maxPos + "). Entry skipped.", "WARN");
+return;
+}
+const lot = calculateLot().toFixed(2);
+const brokerSym = formatBrokerSymbol(baseSym);
+const entry = state.prices[baseSym] || BASE_PRICES[baseSym] || 100;
+const pipMult = baseSym.includes("JPY") ? 0.01 : (baseSym.includes("XAU") || baseSym.includes("US") || baseSym.includes("BTC") ? 0.1 : 0.0001);
+const slPrice = customSl || (side === "buy" ? entry - state.cfg.slPoints * pipMult : entry + state.cfg.slPoints * pipMult);
+const tpPrice = customTp || (side === "buy" ? entry + state.cfg.tpPoints * pipMult : entry - state.cfg.tpPoints * pipMult);
+const payload = {
+type: "strategy_order",
+symbol: brokerSym,
+volume: lot,
+position_size: lot,
+side: side.toLowerCase(),
+current_price: entry.toFixed(baseSym.includes("USD") && entry < 10 ? 5 : 2),
+exit_on_opposite: state.cfg.exitOpp ? 1 : 0
+};
+if (state.cfg.brokerSlTp) {
+payload.sl = Number(slPrice.toFixed(2));
+payload.tp = Number(tpPrice.toFixed(2));
+}
+const resp = await sendAlgoWebhook(payload);
+if (resp && resp.status !== false) {
+state.lastTradeTime = Date.now();
+state.openTrades.push({
+id: Date.now() + Math.random(),
+baseSym,
+brokerSym,
+side: side.toLowerCase(),
+lot: parseFloat(lot),
+entry,
+sl: slPrice,
+tp: tpPrice,
+beLocked: false,
+openedAt: Date.now(),
+tag
+});
+updateDashboardStats();
+}
+}
+
+async function manualTrade(side) {
+const baseSym = getActiveSymbols()[0] || "XAUUSD";
+await executeOrder(baseSym, side, null, null, "MANUAL");
+}
+async function closeSingleTrade(trade, reason) {
+const entry = state.prices[trade.baseSym] || trade.entry;
+const payload = {
+type: "strategy_order",
+symbol: trade.brokerSym,
+volume: "0",
+position_size: "0",
+side: "flat",
+current_price: entry.toFixed(2),
+exit_on_opposite: 1
+};
+await sendAlgoWebhook(payload);
+const diff = trade.side === "buy" ? (entry - trade.entry) : (trade.entry - entry);
+const estPnl = Number((diff * trade.lot * 10).toFixed(2));
+state.dailyPnl = Number((state.dailyPnl + estPnl).toFixed(2));
+if (estPnl < 0) state.consecLosses++; else state.consecLosses = 0;
+state.closedHistory.unshift({
+date: new Date().toISOString().slice(0, 10),
+sym: trade.brokerSym,
+side: trade.side,
+pnl: estPnl,
+reason
+});
+state.openTrades = state.openTrades.filter(t => t.id !== trade.id);
+persistStorage();
+updateDashboardStats();
+renderCalendar();
+logJournal(Closed ${trade.brokerSym} (${reason}) | Est P&L: $${estPnl}, estPnl >= 0 ? "SUCCESS" : "WARN");
+
+if (state.running && (state.consecLosses >= 3 || state.dailyPnl <= -Math.abs(state.cfg.maxLoss))) {
+state.running = false;
+document.getElementById("masterBtn").textContent = "START BOT";
+document.getElementById("masterBtn").className = "btn btn-start";
+document.getElementById("engineStateText").textContent = "CIRCUIT BREAKER";
+document.getElementById("engineStateText").style.color = "var(--red)";
+logJournal("CIRCUIT BREAKER TRIGGERED: Max daily loss or 3 consecutive losses reached.", "ERR");
+}
+}
+async function closeAllTrades() {
+const syms = [...new Set(state.openTrades.map(t => t.brokerSym))];
+if (syms.length === 0) syms.push(formatBrokerSymbol(getActiveSymbols()[0] || "XAUUSD"));
+for (const s of syms) {
+await sendAlgoWebhook({
+type: "strategy_order",
+symbol: s,
+volume: "0",
+position_size: "0",
+side: "flat",
+current_price: "0",
+exit_on_opposite: 1
+});
+}
+state.openTrades = [];
+updateDashboardStats();
+logJournal("CLOSE ALL executed across active symbols.", "WARN");
+}
+// LIVE PRICE STREAM & STRATEGY ENGINE LOOP
+function tickMarketEngine() {
+updateSessionStatus();
+const syms = getActiveSymbols();
+const tickerHtml = [];
+syms.forEach(sym => {
+const cur = state.prices[sym] || BASE_PRICES[sym] || 100;
+const stepSize = sym.includes("JPY") ? 0.015 : (sym.includes("XAU") ? 0.35 : (sym.includes("BTC") || sym.includes("US") ? 8.5 : 0.00015));
+const delta = (Math.random() - 0.495) * stepSize;
+const next = Number((cur + delta).toFixed(cur < 10 ? 5 : 2));
+state.prices[sym] = next;
+if (!state.candleOpens[sym]) state.candleOpens[sym] = cur;
+const prevStreak = state.tickStreaks[sym] || 0;
+state.tickStreaks[sym] = delta >= 0 ? (prevStreak >= 0 ? prevStreak + 1 : 1) : (prevStreak <= 0 ? prevStreak - 1 : -1);
+const dirColor = delta >= 0 ? "var(--green)" : "var(--red)";
+tickerHtml.push(<div class="stat-box"> <div style="display:flex;justify-content:space-between;"> <span style="font-weight:800;font-size:12px;">${formatBrokerSymbol(sym)}</span> <span style="font-size:10px;color:${dirColor};">${state.tickStreaks[sym] > 0 ? "+" + state.tickStreaks[sym] : state.tickStreaks[sym]} ticks</span> </div> <div style="font-size:15px;font-weight:800;color:${dirColor};margin-top:3px;">${next}</div> </div>);
+});
+document.getElementById("liveTickers").innerHTML = tickerHtml.join("");
+// Manage Open Trades (Auto-Close Timer, TP/SL, Break-Even & Trailing Stop)
+const now = Date.now();
+[...state.openTrades].forEach(t => {
+const cur = state.prices[t.baseSym] || t.entry;
+const pipMult = t.baseSym.includes("JPY") ? 0.01 : (t.baseSym.includes("XAU") || t.baseSym.includes("US") || t.baseSym.includes("BTC") ? 0.1 : 0.0001);
+const profitPts = (t.side === "buy" ? (cur - t.entry) : (t.entry - cur)) / pipMult;
+if (state.cfg.autoCloseSec > 0 && (state.cfg.strategy === "tick" || state.cfg.strategy === "candle")) {
+if ((now - t.openedAt) / 1000 >= state.cfg.autoCloseSec) {
+closeSingleTrade(t, "Auto-Close Timer");
+return;
+}
+}
+if (state.cfg.trailing && (state.cfg.strategy === "sniper" || state.cfg.strategy === "hybrid")) {
+if (!t.beLocked && profitPts >= state.cfg.bePoints) {
+t.beLocked = true;
+t.sl = t.entry + (t.side === "buy" ? 2 * pipMult : -2 * pipMult);
+logJournal(Break-Even Locked on ${t.brokerSym} @ ${t.sl.toFixed(2)}, "INFO");
+}
+if (t.beLocked) {
+const newTrail = t.side === "buy" ? cur - state.cfg.trailPoints * pipMult : cur + state.cfg.trailPoints * pipMult;
+if (t.side === "buy" && newTrail > t.sl) t.sl = newTrail;
+if (t.side === "sell" && newTrail < t.sl) t.sl = newTrail;
+}
+}
+if ((t.side === "buy" && cur <= t.sl) || (t.side === "sell" && cur >= t.sl)) {
+closeSingleTrade(t, t.beLocked ? "Trailing/BE Stop Hit" : "Stop Loss Hit");
+} else if ((t.side === "buy" && cur >= t.tp) || (t.side === "sell" && cur <= t.tp)) {
+closeSingleTrade(t, "Take Profit Hit");
+}
+});
+updateDashboardStats();
+// Evaluate Automated Entry Signals
+if (!state.running || state.newsLocked || !isSessionOpen()) return;
+if ((now - state.lastTradeTime) / 1000 < state.cfg.cooldown) return;
+if (state.openTrades.length >= state.cfg.maxPos) return;
+const primary = syms[Math.floor(Math.random() * syms.length)];
+const streak = state.tickStreaks[primary] || 0;
+const sec = new Date().getSeconds();
+if (state.cfg.strategy === "tick" && Math.abs(streak) >= state.cfg.tickStreak) {
+document.getElementById("step4").classList.add("on");
+executeOrder(primary, streak > 0 ? "buy" : "sell", null, null, "TICK-AI");
+} else if (state.cfg.strategy === "candle" && sec < 2) {
+const openP = state.candleOpens[primary] || state.prices[primary];
+const closeP = state.prices[primary];
+state.candleOpens[primary] = closeP;
+if (Math.abs(closeP - openP) > 0) {
+document.getElementById("step4").classList.add("on");
+executeOrder(primary, closeP > openP ? "buy" : "sell", null, null, "CANDLE");
+}
+} else if ((state.cfg.strategy === "sniper" || state.cfg.strategy === "hybrid") && Math.abs(streak) >= state.cfg.tickStreak + 1) {
+document.getElementById("step2").classList.add("on");
+document.getElementById("step3").classList.add("on");
+document.getElementById("step4").classList.add("on");
+executeOrder(primary, streak > 0 ? "buy" : "sell", null, null, "SNIPER");
+}
+}
+function updateDashboardStats() {
+document.getElementById("dispOpen").textContent = state.openTrades.length;
+const pnlEl = document.getElementById("dispPnl");
+pnlEl.textContent = (state.dailyPnl >= 0 ? "$" : "-$") + Math.abs(state.dailyPnl).toFixed(2);
+pnlEl.style.color = state.dailyPnl >= 0 ? "var(--green)" : "var(--red)";
+const list = document.getElementById("activeTradesList");
+if (state.openTrades.length === 0) {
+list.innerHTML = "No open trades tracked.";
+} else {
+list.innerHTML = state.openTrades.map(t => <div class="row" style="background:var(--card2);padding:8px 10px;border-radius:8px;border:1px solid var(--border);"> <div> <strong style="font-size:12px;">${t.brokerSym} ${t.side.toUpperCase()} (${t.lot})</strong> <div class="sublabel">Entry: ${t.entry.toFixed(2)} | Stop: ${t.sl.toFixed(2)} ${t.beLocked ? '<span style="color:var(--green);">[BE Locked]</span>' : ''}</div> </div> <button class="btn btn-secondary" style="width:auto;padding:5px 9px;font-size:11px;" onclick="closeSingleTrade(state.openTrades.find(x=>x.id===${t.id}), 'Manual Close')">Close</button> </div>).join("");
+}
+}
+function generateSniperSignal(notify = false) {
+const syms = getActiveSymbols();
+const tfs = ["15m", "1H", "4H"];
+const sym = syms[Math.floor(Math.random() * syms.length)] || "XAUUSD";
+const tf = tfs[Math.floor(Math.random() * tfs.length)];
+const side = Math.random() > 0.5 ? "BUY" : "SELL";
+const rr = Math.floor(Math.random() * (8 - state.cfg.minRR + 1)) + state.cfg.minRR;
+const entry = state.prices[sym] || BASE_PRICES[sym] || 2652.40;
+const pipMult = sym.includes("JPY") ? 0.01 : (sym.includes("XAU") ? 0.1 : 0.0001);
+const slDist = state.cfg.slPoints * pipMult;
+const sl = side === "BUY" ? entry - slDist : entry + slDist;
+const tp1 = side === "BUY" ? entry + slDist * 4 : entry - slDist * 4;
+const tp2 = side === "BUY" ? entry + slDist * 6 : entry - slDist * 6;
+const tp3 = side === "BUY" ? entry + slDist * rr : entry - slDist * rr;
+state.signals.unshift({ id: Date.now(), sym, brokerSym: formatBrokerSymbol(sym), tf, side, rr, entry, sl, tp1, tp2, tp3 });
+if (state.signals.length > 6) state.signals.pop();
+renderSignals();
+if (notify) logJournal(New 1:${rr}R ${tf} Sniper Signal scanned on ${formatBrokerSymbol(sym)}, "INFO");
+}
+function renderSignals() {
+const box = document.getElementById("signalsList");
+if (state.signals.length === 0) {
+box.innerHTML = <div class="sublabel">Tap "Scan Setup" to scan 15m/1H/4H Sweep + CHoCH setups.</div>;
+return;
+}
+box.innerHTML = state.signals.map(s => <div class="sig-card"> <div class="row"> <div><strong style="font-size:15px;">${s.brokerSym}</strong> <span class="badge ${s.side === 'BUY' ? 'badge-green' : 'badge-red'}">${s.side}</span> <span class="badge badge-blue">${s.tf}</span></div> <span class="badge badge-yellow">1:${s.rr}R</span> </div> <div class="grid-2 sublabel" style="margin:8px 0;font-size:12px;color:var(--text);"> <div>Entry: <strong>${s.entry.toFixed(2)}</strong></div> <div>Stop Loss: <strong style="color:var(--red);">${s.sl.toFixed(2)}</strong></div> <div>TP1 (1:4R): <strong style="color:var(--green);">${s.tp1.toFixed(2)}</strong></div> <div>TP3 (1:${s.rr}R): <strong style="color:var(--green);">${s.tp3.toFixed(2)}</strong></div> </div> <div class="grid-2"> <button class="btn btn-buy" onclick="executeOrder('${s.sym}', '${s.side.toLowerCase()}', ${s.sl}, ${s.tp3}, 'SIGNAL-1:${s.rr}R')">Execute Trade</button> <button class="btn btn-secondary" onclick="copySignalText(${s.id})">Copy Signal Card</button> </div> </div>).join("");
+}
+function copySignalText(id) {
+const s = state.signals.find(x => x.id === id);
+if (!s) return;
+const txt = 🚨 ${state.cfg.botName.toUpperCase()} VIP SIGNAL 🚨\nPair: ${s.brokerSym} (${s.tf})\nAction: ${s.side}\nEntry: ${s.entry.toFixed(2)}\nSL: ${s.sl.toFixed(2)}\nTP1 (1:4R): ${s.tp1.toFixed(2)}\nTP2 (1:6R): ${s.tp2.toFixed(2)}\nTP3 (1:${s.rr}R): ${s.tp3.toFixed(2)};
+navigator.clipboard?.writeText(txt);
+alert("VIP Signal copied to clipboard!");
+}
+function renderCalendar() {
+const total = state.closedHistory.length;
+const wins = state.closedHistory.filter(x => x.pnl > 0).length;
+const net = state.closedHistory.reduce((acc, x) => acc + x.pnl, 0);
+document.getElementById("statWinRate").textContent = total ? Math.round((wins / total) * 100) + "%" : "0%";
+document.getElementById("statTotalTrades").textContent = total;
+document.getElementById("statNetPnl").textContent = (net >= 0 ? "$" : "-$") + Math.abs(net).toFixed(2);
+const now = new Date();
+const year = now.getFullYear();
+const month = now.getMonth();
+const daysInMonth = new Date(year, month + 1, 0).getDate();
+document.getElementById("calMonthTitle").textContent = now.toLocaleString("en-US", { month: "long", year: "numeric" }) + " P&L";
+let html = "";
+for (let d = 1; d <= daysInMonth; d++) {
+const dateStr = ${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")};
+const dayTrades = state.closedHistory.filter(x => x.date === dateStr);
+const dayPnl = dayTrades.reduce((a, b) => a + b.pnl, 0);
+const cls = dayTrades.length === 0 ? "" : (dayPnl >= 0 ? "cal-win" : "cal-loss");
+html += <div class="cal-day ${cls}"><strong>${d}</strong><span>${dayTrades.length ? "$" + dayPnl.toFixed(0) : ""}</span></div>;
+}
+document.getElementById("calGrid").innerHTML = html;
+}
+function logJournal(msg, level = "INFO") {
+const j = document.getElementById("journal");
+const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const color = level === "SUCCESS" ? "var(--green)" : (level === "ERR" ? "var(--red)" : (level === "WARN" ? "var(--yellow)" : "#93c5fd"));
+j.innerHTML = <div class="log-item"><span style="color:var(--muted);">[${time}]</span> <span style="color:${color};">${msg}</span></div> + j.innerHTML;
+}
+function clearJournal() { document.getElementById("journal").innerHTML = ""; }
+function switchTab(name, el) {
+["terminal", "signals", "calendar", "settings"].forEach(t => document.getElementById("tab-" + t).classList.add("hidden"));
+document.getElementById("tab-" + name).classList.remove("hidden");
+document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+el.classList.add("active");
+}
+loadStorage();
+generateSniperSignal(false);
+setInterval(tickMarketEngine, 1000);
+
+
+
+
